@@ -1,0 +1,10 @@
+# builds temporários
+/build/
+*-build/
+/mesa-*/
+!.gitkeep
+
+# editores
+*.swp
+*~
+.DS_Store
