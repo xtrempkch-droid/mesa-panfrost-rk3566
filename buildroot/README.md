@@ -6,6 +6,16 @@ Esta pasta guarda os trechos que fazem o Buildroot 2025.02 construir o
 contém tudo isso aplicado (commits `cf05e43` e seguintes); os arquivos aqui
 são a referência isolada para quem quiser replicar em outro br2-external.
 
+**No GIOCHI-SYSTEM este é o modo ALFA (opt-in, 27/12/2026).** Tudo o que está
+aqui mora atrás de `BR2_PACKAGE_MESA3D_GIOCHI_ALPHA=y`
+(`config/mesa-alpha.fragment`, ligado por `GIOCHI_WITH_MESA_ALPHA=1`):
+`Config.in`, `package-overrides.mk` e `external.mk` são gateados pelo mesmo
+`ifeq`. Sem o símbolo, o build padrão usa o Mesa 24.0.9 do Buildroot 2025.02.
+Os símbolos abaixo ficam em `buildroot-external/Config.in` (o
+`BR2_PACKAGE_MESA3D_VULKAN_DRIVER_PANFROST` tem `depends on
+BR2_PACKAGE_MESA3D_GIOCHI_ALPHA`, e é pedido no
+`device/<aparelho>/mesa-alpha.fragment`, **não** no defconfig).
+
 ## Arquivos
 
 | Arquivo | Onde vai no br2-external | Papel |
@@ -15,10 +25,12 @@ são a referência isolada para quem quiser replicar em outro br2-external.
 | [`package/mesa3d-tools/mesa3d-tools.mk`](package/mesa3d-tools/mesa3d-tools.mk) | `package/mesa3d-tools/` | `host-mesa3d-tools`: constrói `vtn_bindgen2` e `panfrost_compile` no host **sem LLVM** |
 | [`package/libdrm-host/`](package/libdrm-host/) | `package/libdrm-host/` | `host-libdrm-host`: o Buildroot 2025.02 não tem `host-libdrm` e `pan_kmod.c` inclui `xf86drm.h` sem condicional; reusa o tarball `libdrm-2.4.124` do pacote de target |
 
-Além disso, no `config/package-overrides.mk` (incluído ANTES das receitas) vai:
+Além disso, no `config/package-overrides.mk` (incluído ANTES das receitas) vai,
+dentro de `ifeq ($(BR2_PACKAGE_MESA3D_GIOCHI_ALPHA),y)`:
 
 ```make
 override MESA3D_VERSION = 26.3.3
+override WAYLAND_PROTOCOLS_VERSION = 1.49   # Mesa 26.3.3 com a plataforma wayland
 ```
 
 e no patch do pacote (BR2_GLOBAL_PATCH_DIR):
@@ -31,7 +43,8 @@ buildroot-external/patches/mesa3d-tools -> mesa3d            (symlink)
 ```
 
 os SPIR-V em `buildroot-external/mesa3d/prebuilt/libpan_v*.spv`, e nos
-defconfigs dos aparelhos com `arch == 7` (X55, X35H):
+fragmentos alfa dos aparelhos com `arch == 7` (X55, X35H),
+`device/<aparelho>/mesa-alpha.fragment`:
 
 ```text
 BR2_PACKAGE_MESA3D_VULKAN_DRIVER_PANFROST=y

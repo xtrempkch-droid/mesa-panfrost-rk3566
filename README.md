@@ -16,6 +16,15 @@ validado no aparelho **Powkiddy X55** (RK3566, kernel 6.12, DRM panfrost
 UAPI 1.2.0, glibc 2.41). O histórico de medição e as limitações arquiteturais
 estão neste repositório em [`docs/`](docs/).
 
+> **Status no GIOCHI-SYSTEM: ALFA (opt-in).** O build padrão das imagens
+> continua no **Mesa 24.0.9** do Buildroot 2025.02 — *"um novo driver com
+> pouco uso pode travar o sistema e o torná-lo obsoleto; uma versão estável
+> (padrão) e uma versão alfa (estável mas em fase de teste) deixa o sistema
+> mais seguro"* (dono do projeto, 27/12/2026). Este fork entra com
+> `GIOCHI_WITH_MESA_ALPHA=1` (`config/mesa-alpha.fragment` →
+> `BR2_PACKAGE_MESA3D_GIOCHI_ALPHA=y`); sem a flag, nenhum override/ajuste
+> deste repositório é aplicado. Ver `docs/gpu-drivers.md` §11 do GIOCHI-SYSTEM.
+
 ## Estado
 
 | Item | Meta | Medido no X55 (Mesa 26.3.3) |
@@ -77,18 +86,26 @@ e aplica os patches com `patch -p1`. Ele confere a versão do Mesa pelo
 
 ## Build
 
-### Dentro do GIOCHI-SYSTEM (Buildroot 2025.02)
+### Dentro do GIOCHI-SYSTEM (Buildroot 2025.02) — modo ALFA
 
 A integração pronta está em [`buildroot/`](buildroot/) e no repositório
-GIOCHI-SYSTEM (`buildroot-external/`): sobe `MESA3D_VERSION` para 26.3.3,
-aplica os patches via `BR2_GLOBAL_PATCH_DIR`, constrói `vtn_bindgen2` e
-`panfrost_compile` no host sem LLVM (`host-mesa3d-tools` + `host-libdrm-host`)
-e liga `BR2_PACKAGE_MESA3D_VULKAN_DRIVER_PANFROST=y` nos aparelhos com
-`arch == 7` (X55 e X35H).
+GIOCHI-SYSTEM (`buildroot-external/`): o `config/mesa-alpha.fragment` (ligado
+por `GIOCHI_WITH_MESA_ALPHA=1`) define `BR2_PACKAGE_MESA3D_GIOCHI_ALPHA=y`, e
+é esse símbolo que destrava o bloco do 26.3.3: sobe `MESA3D_VERSION` para
+26.3.3 (`override` dentro de `ifeq`), aplica os patches via
+`BR2_GLOBAL_PATCH_DIR`, constrói `vtn_bindgen2` e `panfrost_compile` no host
+sem LLVM (`host-mesa3d-tools` + `host-libdrm-host`) e liga
+`BR2_PACKAGE_MESA3D_VULKAN_DRIVER_PANFROST=y` (no
+`device/<aparelho>/mesa-alpha.fragment` dos aparelhos com `arch == 7`, X55 e
+X35H). Sem a flag o build usa o **Mesa 24.0.9 estável** do Buildroot.
 
 ```bash
-bash scripts/build-in-container.sh powkiddy-x55   # no GIOCHI-SYSTEM
+GIOCHI_WITH_MESA_ALPHA=1 bash scripts/build-device.sh powkiddy-x55   # no GIOCHI-SYSTEM
+GIOCHI_WITH_MESA_ALPHA=1 bash scripts/build-in-container.sh powkiddy-x55
 ```
+
+No CI do GIOCHI-SYSTEM o mesmo modo é o input `mesa_alpha: true` do
+`workflow_dispatch` (o padrão é `false`, imagem estável).
 
 ### Cross build manual (sem Buildroot)
 
